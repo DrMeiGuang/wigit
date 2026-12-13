@@ -1,0 +1,6 @@
+# Rust build output
+src-tauri/target/
+src-tauri/gen/schemas/
+
+# Local scratch space
+.tmp/

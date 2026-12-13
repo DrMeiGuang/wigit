@@ -1,0 +1,596 @@
+:root {
+  --ink-rgb: 255 255 255;
+  --tint-rgb: 26 28 33;
+  --alpha: 0.58;
+
+  --fg-1: rgb(var(--ink-rgb) / 0.94);
+  --fg-2: rgb(var(--ink-rgb) / 0.62);
+  --fg-3: rgb(var(--ink-rgb) / 0.38);
+  --hair: rgb(var(--ink-rgb) / 0.09);
+  --track: rgb(var(--ink-rgb) / 0.1);
+  --warn: #ffbf69;
+  --hot: #ff7a6b;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  overflow: hidden;
+}
+
+body {
+  font-family: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "PingFang SC", sans-serif;
+  font-size: 12px;
+  color: var(--fg-1);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  cursor: default;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* ---------- glass layers ---------- */
+
+.filter-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+#backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Liquid glass: the SVG filter from rdev/liquid-glass-react (edge displacement plus
+   chromatic aberration) warps our own glass layer, the acrylic behind stays put. */
+html[data-skin="liquid"] #backdrop {
+  filter: url(#liquid-warp);
+  background:
+    radial-gradient(140% 100% at 4% -14%, rgb(255 255 255 / calc(var(--alpha) * 0.42)), transparent 60%),
+    radial-gradient(90% 75% at 104% 108%, rgb(0 0 0 / 0.2), transparent 62%),
+    linear-gradient(
+      180deg,
+      rgb(var(--tint-rgb) / calc(var(--alpha) * 0.7)),
+      rgb(var(--tint-rgb) / var(--alpha))
+    );
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.5),
+    inset 0 0 0 1px rgb(255 255 255 / 0.16),
+    inset 0 0 0 4px rgb(255 255 255 / 0.07),
+    inset 0 0 26px -2px rgb(255 255 255 / 0.14),
+    inset 0 -48px 70px rgb(0 0 0 / 0.16);
+}
+
+#sheen {
+  position: fixed;
+  inset: -14px;
+  z-index: 0;
+  pointer-events: none;
+  transition: transform 0.3s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+html[data-skin="liquid"] #sheen {
+  /* The gradient stays static; only the transform follows the pointer, so the
+     sheen is a compositor-only update instead of a repaint. */
+  background:
+    radial-gradient(54% 40% at 28% 4%, rgb(255 255 255 / 0.22), transparent 72%),
+    linear-gradient(118deg, rgb(255 255 255 / 0.12) 0%, rgb(255 255 255 / 0.02) 22%, transparent 42%);
+}
+
+html[data-skin="frosted"] #backdrop {
+  background: linear-gradient(
+    180deg,
+    rgb(var(--tint-rgb) / calc(var(--alpha) * 0.94)),
+    rgb(var(--tint-rgb) / calc(var(--alpha) * 1.02 + 0.04))
+  );
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+}
+
+html[data-skin="frosted"] #sheen {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.07), transparent 44%);
+}
+
+/* Grain gives the filter something to bend at the rim. */
+html[data-skin="liquid"] #backdrop::before,
+html[data-skin="frosted"] #backdrop::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 120px 120px;
+}
+
+html[data-skin="liquid"] #backdrop::before {
+  opacity: 0.12;
+}
+
+html[data-skin="frosted"] #backdrop::before {
+  opacity: 0.05;
+}
+
+/* One pixel specular rim, the signature of Apple's liquid glass. */
+html[data-skin="liquid"] #backdrop::after,
+html[data-skin="frosted"] #backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+
+html[data-skin="liquid"] #backdrop::after {
+  background: linear-gradient(
+    150deg,
+    rgb(255 255 255 / 0.7),
+    rgb(255 255 255 / 0.1) 30%,
+    rgb(255 255 255 / 0.02) 62%,
+    rgb(255 255 255 / 0.34)
+  );
+}
+
+html[data-skin="frosted"] #backdrop::after {
+  background: linear-gradient(
+    150deg,
+    rgb(255 255 255 / 0.3),
+    rgb(255 255 255 / 0.04) 45%,
+    rgb(255 255 255 / 0.16)
+  );
+}
+
+html[data-skin="clear"] #backdrop {
+  background: rgb(var(--tint-rgb) / calc(var(--alpha) * 0.34));
+  box-shadow: inset 0 0 0 1px rgb(var(--ink-rgb) / 0.12);
+}
+
+html[data-skin="clear"] #widget {
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.5);
+}
+
+html[data-skin="solid"] #backdrop {
+  background: rgb(var(--tint-rgb));
+  box-shadow: inset 0 0 0 1px rgb(var(--ink-rgb) / 0.07);
+}
+
+/* ---------- widget ---------- */
+
+#widget {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  padding: 10px 16px 12px;
+}
+
+/* Every decorative child lets the mouse through to the drag surface. */
+.topbar,
+.topbar *,
+.module,
+.module *,
+.mark,
+.clock {
+  pointer-events: none;
+}
+
+.topbar {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  height: 22px;
+  margin-bottom: 4px;
+}
+
+.mark {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--fg-3);
+}
+
+.clock {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  color: var(--fg-3);
+}
+
+.module {
+  padding: 10px 0;
+  border-top: 1px solid var(--hair);
+}
+
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  height: 28px;
+}
+
+.label {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.name {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--fg-2);
+}
+
+.sub {
+  font-size: 11px;
+  color: var(--fg-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.value {
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+  flex: none;
+  margin-left: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.num {
+  font-size: 23px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  transition: color 0.4s ease;
+}
+
+.unit {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--fg-3);
+}
+
+.num[data-level="warn"] {
+  color: var(--warn);
+}
+
+.num[data-level="hot"] {
+  color: var(--hot);
+}
+
+.rate {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  flex: none;
+  margin-left: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.rate .num {
+  font-size: 15px;
+}
+
+.rate .dir {
+  font-size: 12px;
+  color: var(--fg-3);
+}
+
+.rate .sep {
+  width: 12px;
+}
+
+.chart {
+  display: block;
+  width: 304px;
+  height: 48px;
+  margin-top: 6px;
+  pointer-events: none;
+}
+
+.cores {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 14px;
+  margin-top: 8px;
+}
+
+.core {
+  flex: 1 1 0;
+  min-width: 2px;
+  height: 100%;
+  border-radius: 1px;
+  background: var(--fg-1);
+  opacity: 0.16;
+  transform: scaleY(0.04);
+  transform-origin: bottom;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.stat {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.k {
+  font-size: 11px;
+  color: var(--fg-3);
+}
+
+.v {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-1);
+}
+
+.meter {
+  position: relative;
+  height: 8px;
+  margin-top: 6px;
+  border-radius: 2px;
+  background: var(--track);
+  overflow: hidden;
+  -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 8px);
+  mask-image: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 8px);
+}
+
+.fill {
+  width: 100%;
+  height: 100%;
+  background: var(--fg-1);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+/* ---------- settings panel ---------- */
+
+#settings {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 340px;
+  padding: 12px 16px 14px;
+  border-radius: 16px 16px 0 0;
+  background: linear-gradient(
+    180deg,
+    rgb(var(--tint-rgb) / 0.86),
+    rgb(var(--tint-rgb) / 0.94)
+  );
+  backdrop-filter: blur(18px) saturate(1.15);
+  box-shadow:
+    0 -1px 0 rgb(var(--ink-rgb) / 0.08),
+    0 -18px 34px rgb(0 0 0 / 0.3);
+  pointer-events: auto;
+}
+
+#settings * {
+  pointer-events: auto;
+}
+
+.settings-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 24px;
+}
+
+.settings-title {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: var(--fg-2);
+}
+
+.pill {
+  border: 0;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  color: rgb(24 26 30 / 0.92);
+  background: var(--fg-1);
+  cursor: pointer;
+}
+
+.pill:hover {
+  background: var(--fg-1);
+  filter: brightness(1.06);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.field-label {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--fg-3);
+}
+
+.skins {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.skin {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+  padding: 5px;
+  border: 1px solid var(--hair);
+  border-radius: 9px;
+  background: transparent;
+  font: inherit;
+  font-size: 10px;
+  letter-spacing: 0.02em;
+  color: var(--fg-2);
+  cursor: pointer;
+}
+
+.skin[data-active] {
+  border-color: rgb(var(--ink-rgb) / 0.55);
+  color: var(--fg-1);
+}
+
+.swatch {
+  display: block;
+  height: 24px;
+  border-radius: 5px;
+  border: 1px solid rgb(255 255 255 / 0.14);
+}
+
+.sw-liquid {
+  background:
+    radial-gradient(120% 100% at 0% 0%, rgb(255 255 255 / 0.7), transparent 58%),
+    linear-gradient(160deg, #46566b, #1b2029);
+}
+
+.sw-frosted {
+  background: linear-gradient(180deg, #4b4f57, #303439);
+}
+
+.sw-clear {
+  background:
+    linear-gradient(rgb(255 255 255 / 0.06), rgb(255 255 255 / 0.06)),
+    repeating-linear-gradient(45deg, #2b3037 0 6px, #22272d 6px 12px);
+}
+
+.sw-solid {
+  background: #24262b;
+}
+
+.chips {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.chip {
+  width: 24px;
+  height: 24px;
+  border: 1px solid rgb(255 255 255 / 0.18);
+  border-radius: 50%;
+  background: var(--chip);
+  cursor: pointer;
+}
+
+.chip[data-active] {
+  box-shadow: 0 0 0 2px rgb(var(--ink-rgb) / 0.85);
+}
+
+.chip.custom {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: conic-gradient(#ff6b6b, #ffd166, #6ee7a8, #63c7ff, #b18cff, #ff6b6b);
+}
+
+.chip.custom input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.slider-field {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+
+.slider-field .field-label {
+  flex: none;
+}
+
+#alpha {
+  flex: 1;
+  height: 4px;
+  -webkit-appearance: none;
+  appearance: none;
+  border-radius: 999px;
+  background: var(--track);
+  cursor: pointer;
+}
+
+#alpha::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--fg-1);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.4);
+}
+
+.field-value {
+  flex: none;
+  width: 34px;
+  text-align: right;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-2);
+}
+
+.link {
+  align-self: flex-start;
+  margin-top: auto;
+  border: 0;
+  padding: 2px 0;
+  background: transparent;
+  font: inherit;
+  font-size: 11px;
+  color: var(--fg-3);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.link:hover {
+  color: var(--fg-2);
+}

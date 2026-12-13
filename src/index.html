@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="zh-CN" data-skin="liquid">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Wigit</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <svg class="filter-defs" width="0" height="0" aria-hidden="true" focusable="false">
+    <filter id="liquid-warp" filterUnits="userSpaceOnUse" x="-24" y="-24" width="384" height="562" color-interpolation-filters="sRGB">
+      <feImage id="liquid-map" x="0" y="0" width="336" height="514" preserveAspectRatio="none" result="DISPLACEMENT_MAP" />
+
+      <feColorMatrix
+        in="DISPLACEMENT_MAP"
+        type="matrix"
+        values="0 0 0 0 0
+                0 0 0 0 0
+                0 0 0 0 0
+                0 1 0 0 0"
+        result="EDGE_MASK"
+      />
+
+      <feOffset in="SourceGraphic" dx="0" dy="0" result="CENTER_ORIGINAL" />
+
+      <feDisplacementMap
+        in="SourceGraphic"
+        in2="DISPLACEMENT_MAP"
+        scale="27"
+        xChannelSelector="R"
+        yChannelSelector="B"
+        result="RED_DISPLACED"
+      />
+      <feColorMatrix
+        in="RED_DISPLACED"
+        type="matrix"
+        values="1 0 0 0 0
+                0 0 0 0 0
+                0 0 0 0 0
+                0 0 0 1 0"
+        result="RED_CHANNEL"
+      />
+
+      <feDisplacementMap
+        in="SourceGraphic"
+        in2="DISPLACEMENT_MAP"
+        scale="23"
+        xChannelSelector="R"
+        yChannelSelector="B"
+        result="GREEN_DISPLACED"
+      />
+      <feColorMatrix
+        in="GREEN_DISPLACED"
+        type="matrix"
+        values="0 0 0 0 0
+                0 1 0 0 0
+                0 0 0 0 0
+                0 0 0 1 0"
+        result="GREEN_CHANNEL"
+      />
+
+      <feDisplacementMap
+        in="SourceGraphic"
+        in2="DISPLACEMENT_MAP"
+        scale="18"
+        xChannelSelector="R"
+        yChannelSelector="B"
+        result="BLUE_DISPLACED"
+      />
+      <feColorMatrix
+        in="BLUE_DISPLACED"
+        type="matrix"
+        values="0 0 0 0 0
+                0 0 0 0 0
+                0 0 1 0 0
+                0 0 0 1 0"
+        result="BLUE_CHANNEL"
+      />
+
+      <feBlend in="GREEN_CHANNEL" in2="BLUE_CHANNEL" mode="screen" result="GB_COMBINED" />
+      <feBlend in="RED_CHANNEL" in2="GB_COMBINED" mode="screen" result="RGB_COMBINED" />
+      <feGaussianBlur in="RGB_COMBINED" stdDeviation="0.4" result="ABERRATED_BLURRED" />
+
+      <feComposite in="ABERRATED_BLURRED" in2="EDGE_MASK" operator="in" result="EDGE_ABERRATION" />
+
+      <feComponentTransfer in="EDGE_MASK" result="INVERTED_MASK">
+        <feFuncA type="table" tableValues="1 0" />
+      </feComponentTransfer>
+
+      <feComposite in="CENTER_ORIGINAL" in2="INVERTED_MASK" operator="in" result="CENTER_CLEAN" />
+      <feComposite in="EDGE_ABERRATION" in2="CENTER_CLEAN" operator="over" />
+    </filter>
+  </svg>
+  <div id="backdrop"></div>
+  <div id="sheen"></div>
+  <main id="widget">
+    <header class="topbar">
+      <span class="mark">Wigit</span>
+      <span class="clock" id="clock">--:--</span>
+    </header>
+
+    <section class="module">
+      <div class="head">
+        <div class="label"><span class="name">CPU</span><span class="sub" id="cpu-sub"></span></div>
+        <div class="value"><span class="num" id="cpu-val">--</span><span class="unit">%</span></div>
+      </div>
+      <canvas class="chart" id="cpu-chart"></canvas>
+      <div class="cores" id="cpu-cores"></div>
+    </section>
+
+    <section class="module">
+      <div class="head">
+        <div class="label"><span class="name">GPU</span><span class="sub" id="gpu-sub"></span></div>
+        <div class="value"><span class="num" id="gpu-val">--</span><span class="unit">%</span></div>
+      </div>
+      <canvas class="chart" id="gpu-chart"></canvas>
+      <div class="stats">
+        <div class="stat"><span class="k">显存</span><span class="v" id="gpu-mem">--</span></div>
+        <div class="stat"><span class="k">温度</span><span class="v" id="gpu-temp">--</span></div>
+        <div class="stat"><span class="k">功耗</span><span class="v" id="gpu-power">--</span></div>
+      </div>
+    </section>
+
+    <section class="module">
+      <div class="head">
+        <div class="label"><span class="name">内存</span><span class="sub" id="mem-sub"></span></div>
+        <div class="value"><span class="num" id="mem-val">--</span><span class="unit" id="mem-unit">GB</span></div>
+      </div>
+      <div class="meter"><div class="fill" id="mem-fill"></div></div>
+      <div class="stats">
+        <div class="stat"><span class="k">已用</span><span class="v" id="mem-used">--</span></div>
+        <div class="stat"><span class="k">可用</span><span class="v" id="mem-free">--</span></div>
+        <div class="stat"><span class="k">交换</span><span class="v" id="mem-swap">--</span></div>
+      </div>
+    </section>
+
+    <section class="module">
+      <div class="head">
+        <div class="label"><span class="name">网络</span><span class="sub" id="net-sub"></span></div>
+        <div class="rate"><span class="dir">↓</span><span class="num" id="net-down">--</span><span class="sep"></span><span class="dir">↑</span><span class="num" id="net-up">--</span></div>
+      </div>
+      <canvas class="chart" id="net-chart"></canvas>
+      <div class="stats">
+        <div class="stat"><span class="k">接收</span><span class="v" id="net-rx">--</span></div>
+        <div class="stat"><span class="k">发送</span><span class="v" id="net-tx">--</span></div>
+        <div class="stat"><span class="k">累计</span><span class="v">本次开机</span></div>
+      </div>
+    </section>
+
+    <section id="settings" hidden aria-label="外观设置">
+      <div class="settings-head">
+        <span class="settings-title">外观</span>
+        <button class="pill" id="settings-done" type="button">完成</button>
+      </div>
+
+      <div class="field">
+        <span class="field-label">皮肤</span>
+        <div class="skins" id="skin-picker">
+          <button class="skin" type="button" data-skin="liquid"><span class="swatch sw-liquid"></span>液态玻璃</button>
+          <button class="skin" type="button" data-skin="frosted"><span class="swatch sw-frosted"></span>毛玻璃</button>
+          <button class="skin" type="button" data-skin="clear"><span class="swatch sw-clear"></span>透明</button>
+          <button class="skin" type="button" data-skin="solid"><span class="swatch sw-solid"></span>纯色</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="field-label">文字</span>
+        <div class="chips" id="text-picker">
+          <button class="chip" type="button" data-color="#ffffff" style="--chip:#ffffff" title="纯白"></button>
+          <button class="chip" type="button" data-color="#f4ece1" style="--chip:#f4ece1" title="暖白"></button>
+          <button class="chip" type="button" data-color="#c8ccd4" style="--chip:#c8ccd4" title="银灰"></button>
+          <button class="chip" type="button" data-color="#bfe6d6" style="--chip:#bfe6d6" title="薄荷"></button>
+          <button class="chip" type="button" data-color="#c3dcff" style="--chip:#c3dcff" title="天蓝"></button>
+          <button class="chip" type="button" data-color="#ffd9a3" style="--chip:#ffd9a3" title="琥珀"></button>
+          <label class="chip custom" title="自定义文字颜色">
+            <input type="color" id="text-color" />
+          </label>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="field-label">背景</span>
+        <div class="chips" id="bg-picker">
+          <button class="chip" type="button" data-color="#1a1c21" style="--chip:#1a1c21" title="石墨"></button>
+          <button class="chip" type="button" data-color="#111a2b" style="--chip:#111a2b" title="深蓝"></button>
+          <button class="chip" type="button" data-color="#0f1d1a" style="--chip:#0f1d1a" title="墨绿"></button>
+          <button class="chip" type="button" data-color="#1e1418" style="--chip:#1e1418" title="酒红"></button>
+          <button class="chip" type="button" data-color="#191628" style="--chip:#191628" title="紫灰"></button>
+          <button class="chip" type="button" data-color="#2b2d33" style="--chip:#2b2d33" title="浅灰"></button>
+          <label class="chip custom" title="自定义背景颜色">
+            <input type="color" id="bg-color" />
+          </label>
+        </div>
+      </div>
+
+      <div class="field slider-field">
+        <span class="field-label">浓度</span>
+        <input type="range" id="alpha" min="15" max="96" step="1" />
+        <span class="field-value" id="alpha-value">58%</span>
+      </div>
+
+      <button class="link" id="settings-reset" type="button">恢复默认</button>
+    </section>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
